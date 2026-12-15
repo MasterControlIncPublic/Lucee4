@@ -18,8 +18,6 @@ import lucee.runtime.type.KeyImpl;
 
 /**
  * Fills an empty SoftMethodStorage from many threads at once. Each iteration uses a new instance.
- *
- * Also runnable standalone: java SoftMethodStorageRace [iterations] [threads] [timeoutSeconds]
  */
 public class SoftMethodStorageRace {
 
@@ -81,21 +79,5 @@ public class SoftMethodStorageRace {
 		boolean finished = done.await(timeoutMillis, TimeUnit.MILLISECONDS);
 		if (failures.get() > 0) throw new AssertionError(failures.get() + " lookups returned wrong methods or threw");
 		return finished;
-	}
-
-	public static void main(String[] args) throws Exception {
-		int iterations = args.length > 0 ? Integer.parseInt(args[0]) : 200;
-		int threads = args.length > 1 ? Integer.parseInt(args[1]) : 48;
-		long timeout = (args.length > 2 ? Long.parseLong(args[2]) : 20) * 1000;
-		List<Class<?>> classes = candidateClasses(600);
-		int hangs = 0;
-		for (int i = 0; i < iterations; i++) {
-			if (!iterate(classes, threads, timeout)) {
-				hangs++;
-				System.out.println("iteration " + i + ": HUNG");
-			}
-		}
-		System.out.println("classes=" + classes.size() + " threads=" + threads + " iterations=" + iterations + " hangs=" + hangs);
-		System.exit(hangs == 0 ? 0 : 1);
 	}
 }
