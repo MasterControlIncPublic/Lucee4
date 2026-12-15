@@ -18,6 +18,7 @@
  **/
 package lucee.runtime.reflection.storage;
 
+import java.lang.ref.SoftReference;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,13 +29,11 @@ import lucee.runtime.type.Collection;
 import lucee.runtime.type.Collection.Key;
 import lucee.runtime.type.KeyImpl;
 
-import org.apache.commons.collections.map.ReferenceMap;
-
 /**
  * Method Storage Class
  */
 public final class SoftMethodStorage {
-	private Map<Class,Map<Key,Array>> map=new ReferenceMap(ReferenceMap.SOFT,ReferenceMap.SOFT);
+	private final Map<Class,SoftReference<Map<Key,Array>>> map=new ConcurrentHashMap<Class, SoftReference<Map<Key,Array>>>();
 	
 	/**
 	 * returns a methods matching given criteria or null if method doesn't exist
@@ -44,7 +43,8 @@ public final class SoftMethodStorage {
 	 * @return matching Methods as Array
 	 */
 	public Method[] getMethods(Class clazz,Collection.Key methodName, int count) {
-		Map<Key,Array> methodsMap = map.get(clazz); 
+		SoftReference<Map<Key,Array>> ref=map.get(clazz);
+		Map<Key,Array> methodsMap = ref==null?null:ref.get();
 		if(methodsMap==null) 
 			methodsMap=store(clazz);
 		
@@ -69,7 +69,7 @@ public final class SoftMethodStorage {
 			storeMethod(methods[i],methodsMap);
 			
 		}
-		map.put(clazz,methodsMap);
+		map.put(clazz,new SoftReference<Map<Key,Array>>(methodsMap));
 		return methodsMap;
 	}
 
