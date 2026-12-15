@@ -33,10 +33,6 @@ import lucee.runtime.type.KeyImpl;
  * Method Storage Class
  */
 public final class SoftMethodStorage {
-	// ReferenceMap was not thread-safe (even get() mutates it) and this instance is shared by every
-	// context in the JVM (Reflector.mStorage is static); unsynchronized concurrent puts could link a
-	// bucket into a cycle so a later get() never returned (QX-60689). ConcurrentHashMap gives lock-free
-	// reads; soft semantics are kept by wrapping the value, matching mainline Lucee 7.1.
 	private final Map<Class,SoftReference<Map<Key,Array>>> map=new ConcurrentHashMap<Class, SoftReference<Map<Key,Array>>>();
 	
 	/**

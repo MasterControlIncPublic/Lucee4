@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/** QX-60689: concurrent first-time lookups must never wedge the shared method cache. */
+/** Concurrent first-time lookups must not hang. */
 public class SoftMethodStorageConcurrencyTest {
 
 	@Test

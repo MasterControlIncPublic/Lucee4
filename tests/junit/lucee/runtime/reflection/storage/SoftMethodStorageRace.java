@@ -17,10 +17,7 @@ import lucee.runtime.type.Collection.Key;
 import lucee.runtime.type.KeyImpl;
 
 /**
- * Hammers a fresh, empty SoftMethodStorage from many threads at once (QX-60689). On unpatched Lucee
- * 4.5.3.049 two threads can corrupt the underlying ReferenceMap so that a later get() never returns; the
- * stuck thread stays RUNNABLE inside AbstractHashedMap.getEntry. The race is per instance, so every
- * iteration uses a new instance instead of a new JVM.
+ * Fills an empty SoftMethodStorage from many threads at once. Each iteration uses a new instance.
  *
  * Also runnable standalone: java SoftMethodStorageRace [iterations] [threads] [timeoutSeconds]
  */
