@@ -20,11 +20,11 @@ package lucee.runtime.reflection.storage;
 
 import java.lang.ref.SoftReference;
 import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import lucee.runtime.type.Array;
-import lucee.runtime.type.ArrayImpl;
 import lucee.runtime.type.Collection;
 import lucee.runtime.type.Collection.Key;
 import lucee.runtime.type.KeyImpl;
@@ -33,7 +33,7 @@ import lucee.runtime.type.KeyImpl;
  * Method Storage Class
  */
 public final class SoftMethodStorage {
-	private final Map<Class,SoftReference<Map<Key,Array>>> map=new ConcurrentHashMap<Class, SoftReference<Map<Key,Array>>>();
+	private final Map<Class,SoftReference<Map<Key,Method[][]>>> map=new ConcurrentHashMap<Class, SoftReference<Map<Key,Method[][]>>>();
 	
 	/**
 	 * returns a methods matching given criteria or null if method doesn't exist
@@ -43,76 +43,38 @@ public final class SoftMethodStorage {
 	 * @return matching Methods as Array
 	 */
 	public Method[] getMethods(Class clazz,Collection.Key methodName, int count) {
-		SoftReference<Map<Key,Array>> ref=map.get(clazz);
-		Map<Key,Array> methodsMap = ref==null?null:ref.get();
+		SoftReference<Map<Key,Method[][]>> ref=map.get(clazz);
+		Map<Key,Method[][]> methodsMap = ref==null?null:ref.get();
 		if(methodsMap==null) 
 			methodsMap=store(clazz);
 		
-		Array methods = methodsMap.get(methodName);
-		if(methods==null) return null;
-		
-		Object o = methods.get(count+1,null);
-		if(o==null) return null;
-		return (Method[]) o;
+		Method[][] methods = methodsMap.get(methodName);
+		if(methods==null || count<0 || count>=methods.length) return null;
+		return methods[count];
 	}
 
 
 	/**
-	 * store a class with his methods
+	 * store a class with his methods, indexed by method name and then by argument count
 	 * @param clazz
 	 * @return returns stored struct
 	 */
-	private Map<Key,Array> store(Class clazz) {
-		Method[] methods=clazz.getMethods();
-		Map<Key,Array> methodsMap=new ConcurrentHashMap<Key, Array>();
-		for(int i=0;i<methods.length;i++) {
-			storeMethod(methods[i],methodsMap);
+	private Map<Key,Method[][]> store(Class clazz) {
+		Map<Key,Method[][]> methodsMap=new HashMap<Key,Method[][]>();
+		for(Method method:clazz.getMethods()) {
+			Key name=KeyImpl.init(method.getName());
+			int count=method.getParameterTypes().length;
+			Method[][] byCount=methodsMap.get(name);
+			if(byCount==null) byCount=new Method[count+1][];
+			else if(byCount.length<=count) byCount=Arrays.copyOf(byCount,count+1);
 			
+			Method[] same=byCount[count];
+			same=same==null?new Method[1]:Arrays.copyOf(same,same.length+1);
+			same[same.length-1]=method;
+			byCount[count]=same;
+			methodsMap.put(name,byCount);
 		}
-		map.put(clazz,new SoftReference<Map<Key,Array>>(methodsMap));
+		map.put(clazz,new SoftReference<Map<Key,Method[][]>>(methodsMap));
 		return methodsMap;
-	}
-
-	/**
-	 * stores a single method
-	 * @param method
-	 * @param methodsMap
-	 */
-	private synchronized void storeMethod(Method method, Map<Key,Array> methodsMap) {
-		Key methodName = KeyImpl.init(method.getName());
-
-		Array methodArgs=methodsMap.get(methodName);
-		if(methodArgs==null) {
-			methodArgs=new ArrayImpl();
-			methodsMap.put(methodName,methodArgs);
-		}
-		
-		storeArgs(method,methodArgs);
-		//Modifier.isStatic(method.getModifiers());
-	}
-
-	/**
-	 * stores arguments of a method
-	 * @param method
-	 * @param methodArgs
-	 */
-	private void storeArgs(Method method, Array methodArgs) {
-		
-		Class[] pmt = method.getParameterTypes();
-		Object o=methodArgs.get(pmt.length+1,null);
-		Method[] args;
-		if(o==null) {
-			args=new Method[1];
-			methodArgs.setEL(pmt.length+1,args);
-		}
-		else {
-			Method[] ms = (Method[]) o;
-			args = new Method[ms.length+1];
-			for(int i=0;i<ms.length;i++) {
-				args[i]=ms[i];
-			}
-			methodArgs.setEL(pmt.length+1,args);
-		}
-		args[args.length-1]=method;
 	}
 }
