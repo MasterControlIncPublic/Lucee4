@@ -18,12 +18,10 @@
  **/
 package lucee.runtime.reflection.storage;
 
-import java.lang.ref.SoftReference;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import lucee.runtime.type.Collection;
 import lucee.runtime.type.Collection.Key;
@@ -33,7 +31,7 @@ import lucee.runtime.type.KeyImpl;
  * Method Storage Class
  */
 public final class SoftMethodStorage {
-	private final Map<Class,SoftReference<Map<Key,Method[][]>>> map=new ConcurrentHashMap<Class, SoftReference<Map<Key,Method[][]>>>();
+	private final ClassCache<Map<Key,Method[][]>> cache=new ClassCache<Map<Key,Method[][]>>();
 	
 	/**
 	 * returns a methods matching given criteria or null if method doesn't exist
@@ -43,23 +41,15 @@ public final class SoftMethodStorage {
 	 * @return matching Methods as Array
 	 */
 	public Method[] getMethods(Class clazz,Collection.Key methodName, int count) {
-		SoftReference<Map<Key,Method[][]>> ref=map.get(clazz);
-		Map<Key,Method[][]> methodsMap = ref==null?null:ref.get();
-		if(methodsMap==null) 
-			methodsMap=store(clazz);
-		
-		Method[][] methods = methodsMap.get(methodName);
+		Method[][] methods = cache.get(clazz,c -> store(c)).get(methodName);
 		if(methods==null || count<0 || count>=methods.length) return null;
 		return methods[count];
 	}
 
-
 	/**
-	 * store a class with his methods, indexed by method name and then by argument count
-	 * @param clazz
-	 * @return returns stored struct
+	 * builds the method table of a class, indexed by method name and then by argument count
 	 */
-	private Map<Key,Method[][]> store(Class clazz) {
+	private static Map<Key,Method[][]> store(Class<?> clazz) {
 		Map<Key,Method[][]> methodsMap=new HashMap<Key,Method[][]>();
 		for(Method method:clazz.getMethods()) {
 			Key name=KeyImpl.init(method.getName());
@@ -74,7 +64,6 @@ public final class SoftMethodStorage {
 			byCount[count]=same;
 			methodsMap.put(name,byCount);
 		}
-		map.put(clazz,new SoftReference<Map<Key,Method[][]>>(methodsMap));
 		return methodsMap;
 	}
 }

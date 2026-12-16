@@ -19,18 +19,13 @@
 package lucee.runtime.reflection.storage;
 
 import java.lang.reflect.Constructor;
-import java.util.WeakHashMap;
-
-import lucee.runtime.type.Array;
-import lucee.runtime.type.ArrayImpl;
-
-import org.apache.commons.collections.map.ReferenceMap;
+import java.util.Arrays;
 
 /**
  * Constructor Storage Class
  */
 public final class WeakConstructorStorage {
-	private WeakHashMap map=new WeakHashMap(ReferenceMap.SOFT,ReferenceMap.SOFT);
+	private final ClassCache<Constructor[][]> cache=new ClassCache<Constructor[][]>();
 	
 	/**
 	 * returns a constructor matching given criteria or null if Constructor doesn't exist
@@ -38,57 +33,26 @@ public final class WeakConstructorStorage {
 	 * @param count count of arguments for the constructor
 	 * @return returns the constructors
 	 */
-	public synchronized Constructor[] getConstructors(Class clazz,int count) {
-		Object o=map.get(clazz);
-		Array con;
-		if(o==null) {
-			con=store(clazz);
-		}
-		else con=(Array) o;
-
-		o=con.get(count+1,null);
-		if(o==null) return null;
-		return (Constructor[]) o;
+	public Constructor[] getConstructors(Class clazz,int count) {
+		Constructor[][] byCount=cache.get(clazz,c -> store(c));
+		if(count<0 || count>=byCount.length) return null;
+		return byCount[count];
 	}
 
 	/**
-	 * stores the constructors for a Class
-	 * @param clazz 
-	 * @return stored structure
+	 * builds the constructor table of a class, indexed by argument count
 	 */
-	private Array store(Class clazz) {
-			Constructor[] conArr=clazz.getConstructors();
-			Array args=new ArrayImpl();
-			for(int i=0;i<conArr.length;i++) {
-				storeArgs(conArr[i],args);
-			}
-			map.put(clazz,args);
-			return args;
-		
-	}
-
-	/**
-	 * seperate and store the different arguments of one constructor
-	 * @param constructor
-	 * @param conArgs
-	 */
-	private void storeArgs(Constructor constructor, Array conArgs) {
-		Class[] pmt = constructor.getParameterTypes();
-		Object o=conArgs.get(pmt.length+1,null);
-		Constructor[] args;
-		if(o==null) {
-			args=new Constructor[1];
-			conArgs.setEL(pmt.length+1,args);
+	private static Constructor[][] store(Class<?> clazz) {
+		Constructor[][] byCount=new Constructor[0][];
+		for(Constructor constructor:clazz.getConstructors()) {
+			int count=constructor.getParameterTypes().length;
+			if(byCount.length<=count) byCount=Arrays.copyOf(byCount,count+1);
+			
+			Constructor[] same=byCount[count];
+			same=same==null?new Constructor[1]:Arrays.copyOf(same,same.length+1);
+			same[same.length-1]=constructor;
+			byCount[count]=same;
 		}
-		else {
-			Constructor[] cs=(Constructor[]) o;
-			args = new Constructor[cs.length+1];
-			for(int i=0;i<cs.length;i++) {
-				args[i]=cs[i];
-			}
-			conArgs.setEL(pmt.length+1,args);
-		}
-		args[args.length-1]=constructor;
-		
+		return byCount;
 	}
 }
