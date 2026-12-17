@@ -182,9 +182,19 @@ sourceSets {
     }
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+}
+
 defaultTasks 'build'
+ant.properties['ct'] = System.currentTimeMillis().toString() // build time for lucee/version, used by build-core.xml
 ant.importBuild('build.xml') { antTargetName ->
     antTargetName == 'init' ? 'antInit' : antTargetName
+}
+tasks.named('loader') {
+    doFirst {
+        ant.properties['gradleClasspath'] = project.configurations.compileClasspath.asPath
+    }
 }
 def libversion = ant.properties['number'] //from ant build.xml
 def snapshotText = "-SNAPSHOT"

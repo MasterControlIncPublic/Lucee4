@@ -26,6 +26,8 @@ tests/testcases/todo/
 
 /*.project
 /dist
+/.gradle
+/builddir
 /legacy
 /temp
 /templucee
