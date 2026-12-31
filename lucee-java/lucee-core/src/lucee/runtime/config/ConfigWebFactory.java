@@ -1105,10 +1105,6 @@ public final class ConfigWebFactory extends ConfigFactory {
 		if (!f.exists() || doNew)
 			createFileFromResourceEL("/resource/context/lucee-applet.jar", f);
 
-		f = contextDir.getRealResource("admin.cfm");
-		if (!f.exists())
-			createFileFromResourceEL("/resource/context/admin.cfm", f);
-
 		// Video
 		f = contextDir.getRealResource("swfobject.js");
 		if (!f.exists() || doNew)
