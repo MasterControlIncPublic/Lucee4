@@ -19,13 +19,8 @@
 	<!---- load ExtensionManager ---->
 	<cfset manager=createObject('component','extension.ExtensionManager')>
     
-	<cfif structKeyExists(url, 'uploadExt')>
-		<cfset detail = session.uploadExtDetails />
-		<cfset appendURL = "&uploadExt=1" />
-	<cfelse>
-    	<cfset detail=getDetailByUid(url.uid)>
-		<cfset appendURL = "" />
-	</cfif>
+	<cfset detail=getDetailByUid(url.uid)>
+	<cfset appendURL = "" />
 	
 	<cfadmin 
 		action="getExtensionInfo"

@@ -152,42 +152,5 @@
 		</cfoutput>
 		<div class="clear"></div>
 	</div>
-	
+
 </cfif>
-
-
-
-<!--- upload own extension --->
-<cfoutput>
-	<h2>#stText.ext.uploadExtension#</h2>
-	<div class="itemintro">#stText.ext.uploadExtensionDesc#</div>
-	<cfif structKeyExists(url, 'noextfile')>
-		<div class="error">
-			#stText.ext.nofileuploaded#
-		</div>
-	</cfif>
-	<cfif structKeyExists(url, 'addedRe')>
-		<div class="error">
-			Deployed Lucee Extension, see deploy.log for details.
-		</div>
-	</cfif>
-	<cfform onerror="customError" action="#request.self#?action=#url.action#&action2=upload" method="post" enctype="multipart/form-data">
-		<input type="hidden" name="mainAction" value="uploadExt" />
-		<table class="tbl maintbl">
-			<tbody>
-				<tr>
-					<th scope="row">#stText.ext.extzipfile#</th>
-					<td><input type="file" class="txt file" name="extfile" id="extfile" /></td>
-				</tr>
-			</tbody>
-			<tfoot>
-				<tr>
-					<td>&nbsp;</td>
-					<td>
-						<input type="submit" class="button submit" value="#stText.ext.upload#" />
-					</td>
-				</tr>
-			</tfoot>
-		</table>
-	</cfform>
-</cfoutput>

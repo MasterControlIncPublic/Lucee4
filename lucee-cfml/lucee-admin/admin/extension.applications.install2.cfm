@@ -19,13 +19,8 @@
     
     <cfset display=true>
 	
-	<cfif structKeyExists(url, 'uploadExt')>
-		<cfset detail = session.uploadExtDetails />
-		<cfset appendURL = "&uploadExt=1" />
-	<cfelse>
-    	<cfset detail=getDetailByUid(url.uid)>
-		<cfset appendURL = "" />
-	</cfif>
+	<cfset detail=getDetailByUid(url.uid)>
+	<cfset appendURL = "" />
 
     
 	<cfset isUpdate=StructKeyExists(detail,'installed')>
